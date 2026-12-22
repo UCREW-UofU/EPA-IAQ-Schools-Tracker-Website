@@ -1,5 +1,7 @@
 # UCREW IAQ Schools Project
 
+Interactive energy assessment results for UCREW's IAQ Schools grant.
+
 Google Sheet -> GitHub Actions (1st of each month) -> `site_data.json` -> GitHub Pages.
 
 ## Updating
