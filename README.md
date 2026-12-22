@@ -1,6 +1,4 @@
-# EPA IAQ Schools Tracker Website
-
-Site address once Pages is on: https://ucrew-uofu.github.io/EPA-IAQ-Schools-Tracker-Website/
+# UCREW IAQ Schools Project
 
 Google Sheet -> GitHub Actions (1st of each month) -> `site_data.json` -> GitHub Pages.
 
@@ -23,6 +21,9 @@ No Google Cloud account or service key is needed.
 ## What is public
 The site publishes each recommendation with its county, year and savings. School names and report numbers stay in the sheet.
 Don't commit a copy of the sheet here.
+
+## Indoor air quality
+"Affects indoor air quality?" is Y for anything that changes on-site combustion (equipment or controls), ventilation, filtration or air movement. Any row that changes gas use should be Y; the log flags rows that disagree. The site counts these recommendations but doesn't estimate the effect.
 
 ## Emissions
 CO2 and NOx come from the UCREW Air Quality Calculator. Paste the number columns of its AR Tracker table into the grey-headed columns of the Recommendations tab. The site shows gas plus the midpoint of electric low and high.

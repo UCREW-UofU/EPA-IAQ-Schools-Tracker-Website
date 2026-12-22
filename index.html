@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EPA IAQ Schools Dashboard</title>
+    <title>UCREW IAQ Schools Project</title>
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
     <style>
@@ -119,7 +119,7 @@
             flex-direction: column;
             gap: var(--space-sm);
             flex: 1;
-            min-width: 180px;
+            min-width: 150px;
         }
 
         label {
@@ -163,10 +163,10 @@
         /* Totals */
         .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); margin-bottom: var(--space-lg); }
         .tile { background: var(--white); padding: var(--space-md) var(--space-lg); border-radius: var(--radius); box-shadow: var(--shadow); }
-        .heroes { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-md); margin-bottom: var(--space-md); }
+        .heroes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-md); margin-bottom: var(--space-md); }
         .hero { background: var(--white); padding: var(--space-lg); border-radius: var(--radius); box-shadow: var(--shadow); border-top: 4px solid var(--dark-grey); }
         .hero.lead { border-top-color: var(--utah-red); }
-        .hero b { display: block; font-size: 2.6em; line-height: 1.15; }
+        .hero b { display: block; font-size: 2.3em; line-height: 1.15; }
         .hero.lead b { color: var(--utah-red); }
         .hero span { color: var(--mid-grey); }
         .hero p { margin-top: var(--space-sm); font-size: 0.92em; color: var(--mid-grey); }
@@ -214,7 +214,7 @@
     <header class="header">
         <div class="header-content">
             <div class="logo-container"><img src="U-CREW.png" alt="U-CREW, The University of Utah"></div>
-            <div class="header-text"><h1 id="title">EPA IAQ Schools Dashboard</h1><p id="subtitle"></p></div>
+            <div class="header-text"><h1 id="title">UCREW IAQ Schools Project</h1><p id="subtitle"></p></div>
             <div class="header-spacer"></div>
         </div>
     </header>
@@ -236,6 +236,8 @@
                 <option>Identified</option><option>In Progress</option><option>Implemented</option><option>Not implemented</option>
             </select></div>
         <div class="control-group"><label for="fType">Measure type</label><select id="fType"><option value="">All types</option></select></div>
+        <div class="control-group"><label for="fIaq">Indoor air quality</label>
+            <select id="fIaq"><option value="">All</option><option value="y">Can affect it</option></select></div>
         <button id="reset" type="button">Reset</button>
     </section>
 
@@ -272,7 +274,7 @@
         const b = a.filter(r => r.impl !== null), s = sum(b, "cost");
         return b.length && s > 0 ? sum(b, "impl") / s : null;
     }
-    let ALL = [], rows = [], match = [];
+    let ALL = [], rows = [], match = [], iaqCount = [0, 0];
 
     fetch("site_data.json", { cache: "no-cache" })
         .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -283,7 +285,7 @@
             $("checked").textContent = new Date(d.checked + "T12:00").toLocaleDateString("en-US", { dateStyle: "long" });
             const fill = (id, key, cmp) => [...new Set(ALL.map(r => r[key]))].sort(cmp).forEach(v => $(id).add(new Option(v, v)));
             fill("fYear", "year", (a, b) => b - a); fill("fCounty", "county"); fill("fType", "type");
-            ["fMetric", "fYear", "fCounty", "fStatus", "fType"].forEach(id => $(id).onchange = render);
+            ["fMetric", "fYear", "fCounty", "fStatus", "fType", "fIaq"].forEach(id => $(id).onchange = render);
             $("reset").onclick = () => { document.querySelectorAll(".controls select").forEach(s => s.selectedIndex = 0); render(); };
             render();
         })
@@ -291,7 +293,9 @@
 
     function render() {
         const y = $("fYear").value, c = $("fCounty").value, s = $("fStatus").value, t = $("fType").value;
-        match = ALL.filter(r => (!y || r.year == y) && (!c || r.county === c) && (!t || r.type === t));
+        const base = ALL.filter(r => (!y || r.year == y) && (!c || r.county === c) && (!t || r.type === t));
+        iaqCount = [base.filter(r => r.iaq).length, base.length];
+        match = $("fIaq").value ? base.filter(r => r.iaq) : base;
         rows = s ? match.filter(r => r.status === s) : match;
         if (!ALL.length) {
             $("heroes").innerHTML = '<div class="hero lead" style="grid-column: 1 / -1"><b>Results coming soon</b><span>Savings will appear here once the first school reports are added.</span></div>';
@@ -315,7 +319,9 @@
             (n ? `<div class="hero"><b>${usd(got)}</b><span>implemented savings per year</span>
                 <div class="track" aria-hidden="true"><div style="width:${Math.max(0, Math.min(pct, 100))}%"></div></div>
                 <p>${share}% of the ${usd(found)} identified at the ${n} of ${all} schools we've followed up with</p></div>`
-               : `<div class="hero"><b>–</b><span>implemented savings per year</span><p>No follow-up surveys yet for ${all === 1 ? "this school" : `these ${all} schools`}</p></div>`);
+               : `<div class="hero"><b>–</b><span>implemented savings per year</span><p>No follow-up surveys yet for ${all === 1 ? "this school" : `these ${all} schools`}</p></div>`) +
+            `<div class="hero"><b>${n0(iaqCount[0])} of ${n0(iaqCount[1])}</b><span>recommendations can affect indoor air quality</span>
+                <p>They change on-site combustion, ventilation, filtration or air movement. The size of the effect isn't estimated.</p></div>`;
         $("tilesNote").textContent = st ? `Figures below: ${st} only, ${usd(sum(rows, "cost"))} in savings per year.` : "";
         $("tiles").innerHTML =
             tile(n0(count(rows)), "assessments") + tile(n0(rows.length), "recommendations") +

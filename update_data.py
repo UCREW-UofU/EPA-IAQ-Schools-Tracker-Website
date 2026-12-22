@@ -23,6 +23,7 @@ COUNTIES = ["Beaver", "Box Elder", "Cache", "Carbon", "Daggett", "Davis", "Duche
 STATUSES = ["Identified", "In Progress", "Implemented", "Not implemented"]
 SURVEY = "Implementation survey complete?"
 SITE_COLS = ["Report number", "County", "Assessment date", SURVEY]
+IAQ = "Affects indoor air quality?"
 REC_COLS = ["Report number", "Recommendation", "Measure type", "Status", "Gas savings (MMBtu/yr)",
             "Electric savings (kWh/yr)", "Cost savings ($/yr)", "Implementation cost ($)"]
 MONEY_COLS = REC_COLS[4:]
@@ -124,7 +125,7 @@ def build(wb, cfg):
         sites[rid] = {"county": c, "year": y, "row": n, "id": len(sites), "surveyed": survey in ("y", "yes")}
 
     seen, used = {}, set()
-    for n, r in table(wb, "Recommendations", REC_COLS + CO2_COLS + NOX_COLS):
+    for n, r in table(wb, "Recommendations", REC_COLS + [IAQ] + CO2_COLS + NOX_COLS):
         w, rid = f"Recommendations row {n}", text(r["Report number"]).upper()
         st = statuses.get(text(r["Status"]).lower())
         site = sites.get(rid)
@@ -141,6 +142,14 @@ def build(wb, cfg):
         if cost is None:
             check.append(f"{w}: Cost savings is empty, counted as 0")
         gas, kwh, cost = gas or 0, kwh or 0, cost or 0
+        iaq = text(r[IAQ]).lower()
+        if iaq not in ("y", "yes", "n", "no", ""):
+            fix.append(f"{w}: '{IAQ}' must be Y or N")
+        elif not iaq:
+            check.append(f"{w}: '{IAQ}' is empty, counted as {'Y because it changes gas use' if gas else 'N'}")
+            iaq = "y" if gas else "n"
+        elif iaq in ("n", "no") and gas:
+            check.append(f"{w}: '{IAQ}' is N, but the row changes gas use (on-site combustion)")
         co2_est = gas * f["gas_co2_lb_per_mmbtu"] + kwh * f["electric_co2_lb_per_kwh"]
         nox_est = gas * f["gas_nox_lb_per_mmbtu"] + kwh * f["electric_nox_lb_per_kwh"]
         co2, nox = pollutant(w, r, CO2_COLS), pollutant(w, r, NOX_COLS)
@@ -162,7 +171,7 @@ def build(wb, cfg):
         if not site["surveyed"] and st in ("Implemented", "In Progress", "Not implemented"):
             check.append(f"{w}: Status is {st} but the survey isn't marked Y, so it doesn't count as followed up")
         recs.append({"site": site["id"], "year": site["year"], "county": site["county"], "status": st,
-                     "surveyed": site["surveyed"],
+                     "surveyed": site["surveyed"], "iaq": iaq in ("y", "yes"),
                      "type": kind or "Process and other",
                      "gas": round(gas), "kwh": round(kwh), "cost": round(cost),
                      "impl": None if impl is None else round(impl),

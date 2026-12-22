@@ -1,5 +1,5 @@
 {
-  "title": "EPA IAQ Schools Dashboard",
+  "title": "UCREW IAQ Schools Project",
   "subtitle": "Energy assessment impact at Utah K-12 schools",
   "factors_note": "Backup only, for rows with no calculator values. From the June 2025 Air Quality Calculator: midpoint of eGRID NWPP 2023 and AVERT Northwest 2023; small uncontrolled gas boiler.",
   "factors": {
