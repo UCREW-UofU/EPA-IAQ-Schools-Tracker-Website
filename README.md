@@ -34,6 +34,9 @@ Rows without calculator values are estimated with the backup factors in `config.
 ## Implementation
 A school counts as followed up when "Implementation survey complete?" is Y on the Assessments tab. The site compares implemented savings with the savings identified at those schools only.
 
+Emissions are net: electricity added by a heat pump counts against the fuel it saves.
+Coal goes in "Coal savings (MMBtu/yr)", the last column. The calculator doesn't cover coal, so the updater adds it with the EPA factors in `config.json`.
+
 ## Savings
 Each recommendation is evaluated on its own, so combined savings can overlap and exceed a school's annual use. "Total identified" includes every recommendation, whatever its status.
 
